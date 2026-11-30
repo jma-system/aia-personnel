@@ -476,7 +476,7 @@ function gallery(items,category='',letter='',theme=''){
   choose.title=selectionActive?'Annuler la sélection':'Sélectionner des images';
   choose.setAttribute('aria-pressed',String(selectionActive));
   count.textContent=selectionActive&&selectedIds.size>0?String(selectedIds.size):'';
-  trash.disabled=!selectionActive||selectedIds.size===0;
+  trash.disabled=!selectionActive||!items.some(item=>selectedIds.has(item.id)&&!item.readOnly);
   grid.classList.toggle('is-selecting',selectionActive);
   for(const {item,button,tick} of cells){
    const checked=selectedIds.has(item.id);
@@ -509,7 +509,8 @@ function gallery(items,category='',letter='',theme=''){
  };
  controlled(trash,async()=>{
   if(!selectionActive||!selectedIds.size)return;
-  const targets=items.filter(item=>selectedIds.has(item.id));
+  const targets=items.filter(item=>selectedIds.has(item.id)&&!item.readOnly);
+  if(!targets.length)return;
   const place=theme?'du thème '+theme:'de '+category+' sous '+letter;
   if(!confirm('Supprimer '+targets.length+' image(s) '+place+' ?'))return;
   // Une seule transaction : toutes les suppressions réussissent ou aucune.
@@ -535,6 +536,12 @@ function gallery(items,category='',letter='',theme=''){
   }
   refresh();
  });
+ wrap.aiaRegisterPdf=(item,button,tick)=>{
+  cells.push({item,button,tick});
+  const open=button.onclick;
+  button.onclick=()=>{if(!selectionActive){open?.();return;}if(selectedIds.has(item.id))selectedIds.delete(item.id);else selectedIds.add(item.id);update();};
+  update();
+ };
  wrap.append(bar,grid);
  update();
  return wrap;

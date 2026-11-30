@@ -8,9 +8,9 @@ const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=t
 const style=document.createElement('style');style.textContent=`
 #aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
 #aia-pdf-fidele{margin:0;padding:0;min-width:0;color:#17385c}
-#aia-pdf-fidele button{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
-#aia-fidele-thumb{width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border-radius:6px}
-#aia-pdf-fidele p:empty{display:none} #aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
+#aia-pdf-fidele button{position:relative;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:6px}
+#aia-fidele-thumb{width:100%;height:auto;max-height:150px;object-fit:contain;background:white;border-radius:6px}
+.aia-gallery-grid:has(#aia-pdf-fidele),.aia-gallery-grid:has([data-aia-imported-pdf]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important} #aia-pdf-fidele .aia-gallery-tick{position:absolute;top:5px;right:5px;width:24px;height:24px;border:2px solid #2369a5;border-radius:50%;background:white;color:#2369a5;display:grid;place-items:center} #aia-pdf-fidele .aia-gallery-tick[hidden]{display:none!important} #aia-pdf-fidele p:empty{display:none} #aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
 #aia-fidele-screen:not([hidden]){display:flex!important;position:fixed!important;inset:0!important;z-index:2147483647!important;flex-direction:column;background:#111!important;color:white!important;overflow:hidden}
 #aia-fidele-toolbar{display:flex;flex:none;align-items:center;gap:8px;padding:10px;background:#152d49;color:white}
 #aia-fidele-toolbar button{min-height:44px;background:white!important;color:#172d44!important}
@@ -34,7 +34,7 @@ function updateVisibility(){
 panel.addEventListener('aia:index-render',updateVisibility);
 panel.addEventListener('aia:pdf-gallery',e=>{
  const {category,letter,selected,view}=e.detail;
- if(category==='FICHES'&&letter==='A'&&selected==='Avenir'){box.hidden=false;view.prepend(box);loadThumbnail();}else box.remove();
+ if(category==='FICHES'&&letter==='A'&&selected==='Avenir'){box.hidden=false;(view.querySelector('.aia-gallery-grid')||view).prepend(box);registerPdf(view,choose,'pdf-avenir','L’AVENIR');loadThumbnail();}else box.remove();
  showImports(category,letter,selected,view);
 });
 const screen=document.createElement('section');screen.id='aia-fidele-screen';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Fiche PDF L’AVENIR');
@@ -71,13 +71,20 @@ async function loadThumbnail(){
  finally{if(pdf)await pdf.destroy().catch(()=>{});thumbnailLoading=false;}
 }
 const imports=[];
+function registerPdf(view,button,id,label){
+ let tick=button.querySelector('.aia-gallery-tick');
+ if(!tick){tick=document.createElement('span');tick.className='aia-gallery-tick';tick.hidden=true;button.append(tick);}
+ if(button===choose&&button.aiaOriginalOpen)button.onclick=button.aiaOriginalOpen;
+ if(button===choose)button.aiaOriginalOpen=button.onclick;
+ view.aiaRegisterPdf?.({id,label,readOnly:true},button,tick);
+}
 function showImports(category,letter,selected,view){
  const grid=view.querySelector('.aia-gallery-grid')||view;
  for(const item of imports.filter(x=>x.category===category&&x.letter===letter&&x.selected===selected)){
   const b=document.createElement('button');b.type='button';b.className='aia-index-tile';b.dataset.aiaImportedPdf='1';
   const img=document.createElement('img');img.src=item.thumb;img.alt='';img.style.cssText='width:100%;height:auto;object-fit:contain';
   const title=document.createElement('strong');title.textContent=item.title;b.append(img,title);
-  b.onclick=()=>render(item.bytes,item.title,item.page);grid.append(b);
+  b.onclick=()=>render(item.bytes,item.title,item.page);grid.append(b);registerPdf(view,b,'pdf-import-'+imports.indexOf(item),item.title);
  }
 }
 window.AIAImportFidele=async(file,target)=>{
