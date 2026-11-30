@@ -6,7 +6,7 @@ if(!panel||!tabs||document.getElementById('aia-pdf-fidele'))return;
 const asset='./data/AIA-Tracts-pilote-Avenir-corrige.pdf';
 const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=true;
 const style=document.createElement('style');style.textContent=`
-#aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
+.aia-pdf-cell{min-width:0;position:relative}.aia-pdf-cell .aia-index-tile{position:relative;width:100%}.aia-pdf-cell .aia-gallery-tick{position:absolute;top:5px;right:5px;width:24px;height:24px;border:2px solid #2369a5;border-radius:50%;background:white;color:#2369a5;display:grid;place-items:center;z-index:2}.aia-pdf-cell .aia-gallery-tick[hidden]{display:none!important}.aia-pdf-cell .aia-pdf-rename,#aia-pdf-fidele .aia-pdf-rename{width:36px!important;min-height:32px;padding:3px!important;margin:4px 0;font-size:18px} #aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
 #aia-pdf-fidele{margin:0;padding:0;min-width:0;color:#17385c}
 #aia-pdf-fidele button{position:relative;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:6px}
 #aia-fidele-thumb{width:100%;height:auto;max-height:150px;object-fit:contain;background:white;border-radius:6px}
@@ -71,12 +71,16 @@ async function loadThumbnail(){
  finally{if(pdf)await pdf.destroy().catch(()=>{});thumbnailLoading=false;}
 }
 const imports=[];
+let pilotTitle='L’AVENIR';
+function renameControl(container,get,set){const b=document.createElement('button');b.type='button';b.className='aia-pdf-rename';b.textContent='✎';b.setAttribute('aria-label','Renommer la fiche');b.onclick=()=>{const name=prompt('Nom de la fiche',get());if(name?.trim())set(name.trim().slice(0,100));};container.append(b);}
+renameControl(box,()=>pilotTitle,name=>{pilotTitle=name;choose.querySelector('strong').textContent=name;});
 function registerPdf(view,button,id,label){
  let tick=button.querySelector('.aia-gallery-tick');
  if(!tick){tick=document.createElement('span');tick.className='aia-gallery-tick';tick.hidden=true;button.append(tick);}
  if(button===choose&&button.aiaOriginalOpen)button.onclick=button.aiaOriginalOpen;
  if(button===choose)button.aiaOriginalOpen=button.onclick;
  view.aiaRegisterPdf?.({id,label,readOnly:true},button,tick);
+ const selection=panel.querySelector('.aia-gallery-choose');tick.hidden=selection?.getAttribute('aria-pressed')!=='true';
 }
 function showImports(category,letter,selected,view){
  const grid=view.querySelector('.aia-gallery-grid')||view;
@@ -84,7 +88,7 @@ function showImports(category,letter,selected,view){
   const b=document.createElement('button');b.type='button';b.className='aia-index-tile';b.dataset.aiaImportedPdf='1';
   const img=document.createElement('img');img.src=item.thumb;img.alt='';img.style.cssText='width:100%;height:auto;object-fit:contain';
   const title=document.createElement('strong');title.textContent=item.title;b.append(img,title);
-  b.onclick=()=>render(item.bytes,item.title,item.page);grid.append(b);registerPdf(view,b,'pdf-import-'+imports.indexOf(item),item.title);
+  b.onclick=()=>render(item.bytes,item.title,item.page);const cell=document.createElement('div');cell.className='aia-pdf-cell';cell.dataset.aiaImportedPdf='1';delete b.dataset.aiaImportedPdf;cell.append(b);grid.append(cell);registerPdf(view,b,'pdf-import-'+imports.indexOf(item),item.title);renameControl(cell,()=>item.title,name=>{item.title=name;title.textContent=name;});
  }
 }
 window.AIAImportFidele=async(file,target)=>{
@@ -168,7 +172,7 @@ choose.onclick=async()=>{
   const response=await fetch(asset,{cache:'no-store'});if(!response.ok)throw Error('PDF absent');
   const bytes=await response.arrayBuffer();
   if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('PDF absent');
-  await render(bytes);
+  await render(bytes,pilotTitle);
  }catch(e){status.textContent='PDF pas encore déposé dans GitHub. Tu peux choisir le fichier corrigé pour un essai local.';input.hidden=false;choose.disabled=false;}
 };
 input.onchange=async()=>{const file=input.files?.[0];input.value='';if(!file)return;if(file.size>30000000){status.textContent='PDF trop volumineux.';return;}try{await render(await file.arrayBuffer());}catch(e){status.textContent='Lecture impossible : '+e.message;}};
