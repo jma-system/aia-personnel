@@ -8,11 +8,13 @@ const groups={"A":"Alcool|Amitié|Amour|Anges|Animaux|Anxiété|Argent|Armement|
 let stack=[];
 function el(tag,txt,parent){const n=document.createElement(tag);n.textContent=txt;parent.append(n);return n}
 function btn(txt,parent,fn){const n=el("button",txt,parent);n.type="button";n.addEventListener("click",fn);return n}
-function show(state){view.replaceChildren();if(state.kind!=="all"){btn("‹ Retour",view,()=>{stack.pop();show(stack.at(-1)||{kind:"all"})})}
+function show(state){view.replaceChildren();if(state.kind!=="all"){btn("‹ Retour",view,()=>{stack.pop();saveRoute();show(stack.at(-1)||{kind:"all"})})}
 if(state.kind==="all"){el("h2","Sommaire alphabétique",view);const grid=el("div","",view);grid.className="alphabet";letters.forEach(l=>btn(l,grid,()=>go({kind:"letter",letter:l})));el("p","84 thèmes proposés · aucun document privé chargé.",view).className="muted"}
 else if(state.kind==="letter"){el("h2",state.letter,view);const list=el("div","",view);list.className="list";const themes=(groups[state.letter]||"").split("|").filter(Boolean);if(!themes.length)el("p","Aucun thème pour cette lettre.",list);themes.forEach(t=>btn(t,list,()=>go({kind:"theme",letter:state.letter,theme:t})))}
 else if(state.kind==="theme"){el("h2",state.letter+" / "+state.theme,view);el("p","Les fiches seront chargées depuis la bibliothèque privée.",view)}
 }
-function go(state){stack.push(state);show(state)}
-document.getElementById("all").addEventListener("click",()=>{stack=[];go({kind:"all"})});go({kind:"all"});
+function saveRoute(){const s=stack.at(-1)||{kind:"all"};const u=new URL(location.href);u.searchParams.delete("letter");u.searchParams.delete("theme");if(s.letter)u.searchParams.set("letter",s.letter);if(s.theme)u.searchParams.set("theme",s.theme);history.replaceState(history.state,"",u)}
+function go(state){stack.push(state);saveRoute();show(state)}
+document.getElementById("all").addEventListener("click",()=>{stack=[];go({kind:"all"})});
+const p=new URLSearchParams(location.search),l=p.get("letter"),t=p.get("theme");stack=[{kind:"all"}];if(letters.includes(l)){stack.push({kind:"letter",letter:l});if((groups[l]||"").split("|").includes(t))stack.push({kind:"theme",letter:l,theme:t})}show(stack.at(-1));
 </script></body></html>
