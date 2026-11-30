@@ -96,7 +96,30 @@ window.AIAImportFidele=async(file,target)=>{
   pdf=await lib.getDocument({data:new Uint8Array(bytes.slice(0)),isEvalSupported:false}).promise;
   if(pdf.numPages>50)throw Error('Maximum 50 pages pour ce test');
   const batch=[];
-  for(let n=1;n<=pdf.numPages;n++){
+  let chosen=1;
+  if(pdf.numPages>1){
+   chosen=await new Promise(resolve=>{
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='width:90%;max-width:480px;max-height:85vh;overflow:auto;background:white;color:#17385c;border:1px solid #aac2d8;border-radius:12px;padding:12px';
+    const title=document.createElement('h3');title.textContent='Choisir une page — '+pdf.numPages+' pages';
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';
+    const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px';
+    dialog.append(title,cancel,grid);document.body.append(dialog);
+    let done=false;
+    const finish=n=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(n);};
+    cancel.onclick=()=>finish(0);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(0);});
+    dialog.showModal();
+    (async()=>{try{for(let n=1;n<=pdf.numPages&&!done;n++){
+     const page=await pdf.getPage(n),base=page.getViewport({scale:1}),v=page.getViewport({scale:180/base.width});
+     const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);canvas.style.cssText='width:100%;height:auto';
+     await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
+     if(done)return;
+     const b=document.createElement('button');b.type='button';b.style.cssText='min-width:0;padding:5px;background:#eef5ff;color:#17385c';const label=document.createElement('span');label.textContent='Page '+n;b.append(canvas,label);b.onclick=()=>finish(n);grid.append(b);
+    }}catch(e){if(!done){alert('Aperçu impossible : '+e.message);finish(0);}}})();
+   });
+  }
+  if(!chosen)return;
+  for(const n of [chosen]){
    const page=await pdf.getPage(n),base=page.getViewport({scale:1}),v=page.getViewport({scale:360/base.width});
    const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
    await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
@@ -124,7 +147,7 @@ async function render(bytes,title='L’AVENIR',pageNumber=1){
  try{
   const lib=await library();if(token!==sequence)return;
   lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const task=lib.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});const pdf=await task.promise;
+  const task=lib.getDocument({data:new Uint8Array(bytes.slice(0)),isEvalSupported:false});const pdf=await task.promise;
   if(token!==sequence){await pdf.destroy();return;}active=pdf;
   const page=await pdf.getPage(pageNumber),view=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,1800/view.width)});
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
