@@ -1,21 +1,48 @@
-/* MODE B : lecteur indépendant, aucune écriture dans les fiches ou le stockage. */
-(()=>{
+/* MODE B : entrée FICHES/A et lecteur plein écran indépendant. Aucun stockage. */
+(function setupFidele(){
 'use strict';
-const panel=document.getElementById('indexPanel');
-if(!panel||document.getElementById('aia-pdf-fidele'))return;
-const box=document.createElement('section');box.id='aia-pdf-fidele';
-box.style.cssText='padding:12px;margin:12px 0;border:1px solid #aac2d8;border-radius:10px;background:#fff;color:#17385c';
-box.innerHTML='<h3 style="color:#17385c;margin:0 0 8px">Classeur PDF — reproduction fidèle</h3><button type="button" id="aia-fidele-choose">Ouvrir une page PDF originale</button><input type="file" accept=".pdf,application/pdf" hidden><p role="status" style="font-size:13px;margin:8px 0 0">Pilote : choisir le PDF L’AVENIR corrigé. Lecture seule, sans sauvegarde.</p>';
-panel.append(box);
+const panel=document.getElementById('indexPanel'),tabs=panel?.querySelector('.aia-index-tabs');
+if(!panel||!tabs||document.getElementById('aia-pdf-fidele'))return;
+const asset='./data/fiche-avenir-pilote.pdf';
+const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=true;
+const style=document.createElement('style');style.textContent=`
+#aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
+#aia-pdf-fidele{margin:8px 0 12px;padding:10px;border:1px solid #aac2d8;border-radius:10px;background:#fff;color:#17385c}
+#aia-pdf-fidele button{width:100%;text-align:left;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
+#aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
+#aia-fidele-screen:not([hidden]){display:flex!important;position:fixed!important;inset:0!important;z-index:2147483647!important;flex-direction:column;background:#111!important;color:white!important;overflow:hidden}
+#aia-fidele-toolbar{display:flex;flex:none;align-items:center;gap:8px;padding:10px;background:#152d49;color:white}
+#aia-fidele-toolbar button{min-height:44px;background:white!important;color:#172d44!important}
+#aia-fidele-scroll{flex:1;min-height:0;overflow:auto;padding:8px 6px 24px}
+#aia-fidele-stage{position:relative;width:100%;max-width:760px;margin:auto;background:white}
+#aia-fidele-stage canvas{display:block;width:100%!important;height:auto!important}
+#aia-fidele-stage a{position:absolute;display:block;background:transparent;z-index:1}
+#aia-fidele-stage a:focus-visible{outline:2px solid #1268bc}
+#aia-fidele-note{max-width:760px;margin:8px auto;color:white!important;font:14px/1.4 system-ui}
+`;
+document.head.append(style);
+box.innerHTML='<button type="button" id="aia-fidele-choose">L’AVENIR — fiche PDF originale</button><input type="file" accept=".pdf,application/pdf" hidden><p role="status">Fiche pilote, distincte de la fiche illustrée.</p>';
+tabs.after(box);
 const input=box.querySelector('input'),status=box.querySelector('[role=status]'),choose=box.querySelector('button');
-const dialog=document.createElement('dialog');dialog.id='aia-fidele-dialog';dialog.style.cssText='width:min(100%,760px);max-width:100%;height:100%;max-height:100%;margin:auto;padding:12px;border:0;background:#111;color:white;overflow:auto';
-const close=document.createElement('button');close.type='button';close.textContent='← Retour aux thèmes';
-const stage=document.createElement('div');stage.style.cssText='position:relative;width:100%;margin:12px auto;background:white';
-const note=document.createElement('p');note.setAttribute('role','status');
-dialog.append(close,note,stage);document.body.append(dialog);
-let active=null,sequence=0,loadingLib=null;
-close.onclick=()=>dialog.close();
-dialog.addEventListener('close',()=>{sequence++;stage.replaceChildren();if(active){active.destroy().catch(()=>{});active=null;}});
+function updateVisibility(){
+ const category=tabs.querySelector('button.selected')?.textContent?.trim();
+ const letter=panel.querySelector('.aia-index-letters button.selected')?.textContent?.trim();
+ box.hidden=category!=='FICHES'||!!letter&&letter!=='A';
+}
+panel.addEventListener('aia:index-render',updateVisibility);
+updateVisibility();
+const screen=document.createElement('section');screen.id='aia-fidele-screen';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Fiche PDF L’AVENIR');
+screen.innerHTML='<div id="aia-fidele-toolbar"><button type="button">← Retour</button><strong>Fiche — L’AVENIR</strong></div><div id="aia-fidele-scroll"><p id="aia-fidele-note" role="status"></p><div id="aia-fidele-stage"></div></div>';
+document.body.append(screen);
+const stage=screen.querySelector('#aia-fidele-stage'),note=screen.querySelector('#aia-fidele-note'),close=screen.querySelector('button');
+let active=null,sequence=0,loadingLib=null,overflow='';
+function closeScreen(){
+ sequence++;screen.hidden=true;stage.replaceChildren();document.body.style.overflow=overflow;
+ if(active){active.destroy().catch(()=>{});active=null;}
+ choose.disabled=false;choose.focus();
+}
+close.onclick=closeScreen;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!screen.hidden)closeScreen();});
 function library(){
  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
  if(!loadingLib)loadingLib=new Promise((resolve,reject)=>{
@@ -25,30 +52,38 @@ function library(){
 }
 function positionLink(rect,viewport){
  const [x1,y1,x2,y2]=viewport.convertToViewportRectangle(rect);
- const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);
- return [100*x/viewport.width,100*y/viewport.height,100*w/viewport.width,100*h/viewport.height];
+ return [100*Math.min(x1,x2)/viewport.width,100*Math.min(y1,y2)/viewport.height,100*Math.abs(x2-x1)/viewport.width,100*Math.abs(y2-y1)/viewport.height];
 }
 function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'||u.protocol==='http:'?u.href:null}catch{return null}}
-choose.onclick=()=>input.click();
-input.onchange=async()=>{
- const file=input.files?.[0];input.value='';if(!file)return;
- if(file.size>30000000){status.textContent='PDF trop volumineux pour ce pilote.';return;}
- const token=++sequence;choose.disabled=true;status.textContent='Lecture du PDF…';
+async function render(bytes){
+ const token=++sequence;choose.disabled=true;overflow=document.body.style.overflow;document.body.style.overflow='hidden';stage.replaceChildren();screen.hidden=false;note.textContent='Chargement de la page originale…';close.focus();
  try{
-  const lib=await library();lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});active=await task.promise;
-  if(active.numPages!==1)throw Error('Choisis le PDF pilote d’une seule page.');
-  const page=await active.getPage(1),view=page.getViewport({scale:1}),renderView=page.getViewport({scale:Math.min(3,1800/view.width)});
-  const canvas=document.createElement('canvas');canvas.width=Math.ceil(renderView.width);canvas.height=Math.ceil(renderView.height);canvas.style.cssText='display:block;width:100%;height:auto';
-  await page.render({canvasContext:canvas.getContext('2d'),viewport:renderView}).promise;
+  const lib=await library();if(token!==sequence)return;
+  lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const task=lib.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});const pdf=await task.promise;
+  if(token!==sequence){await pdf.destroy();return;}active=pdf;
+  if(pdf.numPages!==1)throw Error('Le pilote doit contenir une seule page.');
+  const page=await pdf.getPage(1),view=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,1800/view.width)});
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
   const annotations=await page.getAnnotations({intent:'display'});if(token!==sequence)return;
   stage.replaceChildren(canvas);let count=0;
   for(const a of annotations){const url=safeLink(a.url);if(a.subtype!=='Link'||!url||!Array.isArray(a.rect))continue;
-   const [x,y,w,h]=positionLink(a.rect,renderView);if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)continue;
-   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir le lien PDF '+(++count));link.style.cssText='position:absolute;display:block;left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;background:transparent';stage.append(link);
+   const [x,y,w,h]=positionLink(a.rect,v);if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)continue;
+   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Ouvrir le lien PDF '+(++count));link.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';stage.append(link);
   }
-  note.textContent='Page originale • '+count+' liens actifs';dialog.showModal();status.textContent='Page ouverte en lecture seule.';
- }catch(e){status.textContent='Impossible de lire : '+e.message;if(active){await active.destroy().catch(()=>{});active=null;}}
- finally{choose.disabled=false;}
+  note.textContent='Page originale • '+count+' liens disponibles';
+  status.textContent='Page ouverte en lecture seule.';
+ }catch(e){if(token===sequence)note.textContent='Impossible de lire : '+e.message;}
+}
+choose.onclick=async()=>{
+ choose.disabled=true;status.textContent='Recherche du PDF dans AIA…';
+ try{
+  const response=await fetch(asset,{cache:'no-store'});if(!response.ok)throw Error('PDF absent');
+  const bytes=await response.arrayBuffer();
+  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('PDF absent');
+  await render(bytes);
+ }catch(e){status.textContent='PDF pas encore déposé dans GitHub. Tu peux choisir le fichier corrigé pour un essai local.';input.hidden=false;choose.disabled=false;}
 };
+input.onchange=async()=>{const file=input.files?.[0];input.value='';if(!file)return;if(file.size>30000000){status.textContent='PDF trop volumineux.';return;}try{await render(await file.arrayBuffer());}catch(e){status.textContent='Lecture impossible : '+e.message;}};
 })();
