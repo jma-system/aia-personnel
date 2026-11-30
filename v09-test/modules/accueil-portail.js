@@ -111,13 +111,8 @@ function buildModern(grid, leaveHub, placeholder, sprite, doc, URLAPI) {
    if(link){tile.href=target;tile.target='_blank';tile.rel='noopener noreferrer'}else{tile.type='button';tile.onclick=()=>['index','rubriques'].includes(target)?placeholder(name,universe):leaveHub(target,universe)}
    const thumb=doc.createElement('span');thumb.className='aia-modern-thumb';thumb.style.backgroundImage='url("data:image/webp;base64,'+sprite+'")';thumb.style.backgroundPosition=((n%3)*50)+'% '+(Math.floor(n/3)*50)+'%';n++;
    const label=doc.createElement('span');label.className='aia-modern-label';label.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';label.append(doc.createTextNode(name));tile.append(thumb,label);
-   const edit=doc.createElement('button');edit.type='button';edit.className='aia-modern-edit';edit.textContent='⋮';edit.setAttribute('aria-label','Importer une image pour '+name+' (session actuelle)');
-   const input=doc.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;let customURL=null,sequence=0;
-   savedImages.then(images=>restoreSavedImage(doc,thumb,images[universe],()=>sequence===0));
-   edit.onclick=()=>input.click();
-   tile.oncontextmenu=e=>{e.preventDefault();input.click()};
-   input.onchange=()=>{const file=input.files?.[0];input.value='';if(!file||!file.type.startsWith('image/'))return;const token=++sequence,url=URLAPI.createObjectURL(file),img=doc.createElement('img');img.alt='';img.onload=()=>{if(token!==sequence){URLAPI.revokeObjectURL(url);return}if(customURL)URLAPI.revokeObjectURL(customURL);customURL=url;thumb.replaceChildren(img);if(typeof window.message==='function')window.message('Aperçu temporaire. Enregistrement permanent dans GitHub nécessaire.');};img.onerror=()=>{URLAPI.revokeObjectURL(url);if(token===sequence)window.alert('Image illisible. Choisis une autre image.')};img.src=url};
-   wrap.append(tile,edit,input);row.append(wrap);
+   savedImages.then(images=>restoreSavedImage(doc,thumb,images[universe],()=>true));
+   wrap.append(tile);row.append(wrap);
   }
   section.append(h,row);grid.append(section);
  }
