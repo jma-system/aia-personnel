@@ -69,7 +69,7 @@ function buildModern(grid, leaveHub, placeholder, sprite, doc, URLAPI) {
  const groups=[["Étude personnelle",[
  ["Thèmes","M3 5h7l2 3h9v12H3z","indexPanel","repertoire"],
  ["Réunions","M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 14h1m6 0h1m-8 4h1m6 0h1","home","reunions"],
- ["Index","M12 2 2 8l10 6 10-6-10-6z M2 12l10 6 10-6 M2 16l10 6 10-6","index","index"]]],
+ ["All","M12 2 2 8l10 6 10-6-10-6z M2 12l10 6 10-6 M2 16l10 6 10-6","index","index"]]],
  ["Bibliothèque",[
  ["Fiches","M6 2h9l5 5v15H6z M15 2v6h5 M9 13h8 M9 17h8","library","fiches"],
  ["Rubriques","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z","rubriques","rubriques"],
@@ -108,7 +108,7 @@ function buildModern(grid, leaveHub, placeholder, sprite, doc, URLAPI) {
   for(const [name,path,target,universe] of items){
    const wrap=doc.createElement('div');wrap.className='aia-modern-wrap';
    const link=target.startsWith('https://'),tile=doc.createElement(link?'a':'button');tile.className='aia-modern-tile';tile.dataset.universe=universe;tile.setAttribute('aria-label',name);
-   if(link){tile.href=target;tile.target='_blank';tile.rel='noopener noreferrer'}else{tile.type='button';tile.onclick=()=>['index','rubriques'].includes(target)?placeholder(name,universe):leaveHub(target,universe)}
+   if(link){tile.href=target;tile.target='_blank';tile.rel='noopener noreferrer'}else{tile.type='button';tile.onclick=()=>target==='index'?window.location.assign('./modules/all/index.html'):target==='rubriques'?placeholder(name,universe):leaveHub(target,universe)}
    const thumb=doc.createElement('span');thumb.className='aia-modern-thumb';thumb.style.backgroundImage='url("data:image/webp;base64,'+sprite+'")';thumb.style.backgroundPosition=((n%3)*50)+'% '+(Math.floor(n/3)*50)+'%';n++;
    const label=doc.createElement('span');label.className='aia-modern-label';label.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';label.append(doc.createTextNode(name));tile.append(thumb,label);
    savedImages.then(images=>restoreSavedImage(doc,thumb,images[universe],()=>true));
