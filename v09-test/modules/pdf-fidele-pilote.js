@@ -8,7 +8,8 @@ const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=t
 const style=document.createElement('style');style.textContent=`
 #aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
 #aia-pdf-fidele{margin:8px 0 12px;padding:10px;border:1px solid #aac2d8;border-radius:10px;background:#fff;color:#17385c}
-#aia-pdf-fidele button{width:100%;text-align:left;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
+#aia-pdf-fidele button{width:48%;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
+#aia-fidele-thumb{width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border-radius:6px}
 #aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
 #aia-fidele-screen:not([hidden]){display:flex!important;position:fixed!important;inset:0!important;z-index:2147483647!important;flex-direction:column;background:#111!important;color:white!important;overflow:hidden}
 #aia-fidele-toolbar{display:flex;flex:none;align-items:center;gap:8px;padding:10px;background:#152d49;color:white}
@@ -21,16 +22,16 @@ const style=document.createElement('style');style.textContent=`
 #aia-fidele-note{max-width:760px;margin:8px auto;color:white!important;font:14px/1.4 system-ui}
 `;
 document.head.append(style);
-box.innerHTML='<button type="button" id="aia-fidele-choose">L’AVENIR — fiche PDF originale</button><input type="file" accept=".pdf,application/pdf" hidden><p role="status">Fiche pilote, distincte de la fiche illustrée.</p>';
+box.innerHTML='<button type="button" id="aia-fidele-choose"><canvas id="aia-fidele-thumb" hidden aria-hidden="true"></canvas><strong>L’AVENIR</strong></button><input type="file" accept=".pdf,application/pdf" hidden><p role="status">Fiche pilote, distincte de la fiche illustrée.</p>';
 tabs.after(box);
 const input=box.querySelector('input'),status=box.querySelector('[role=status]'),choose=box.querySelector('button');
 function updateVisibility(){
  const category=tabs.querySelector('button.selected')?.textContent?.trim();
  const letter=panel.querySelector('.aia-index-letters button.selected')?.textContent?.trim();
  box.hidden=category!=='FICHES'||!!letter&&letter!=='A';
+ if(!box.hidden)loadThumbnail();
 }
 panel.addEventListener('aia:index-render',updateVisibility);
-updateVisibility();
 const screen=document.createElement('section');screen.id='aia-fidele-screen';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Fiche PDF L’AVENIR');
 screen.innerHTML='<div id="aia-fidele-toolbar"><button type="button">← Retour</button><strong>Fiche — L’AVENIR</strong></div><div id="aia-fidele-scroll"><p id="aia-fidele-note" role="status"></p><div id="aia-fidele-stage"></div></div>';
 document.body.append(screen);
@@ -50,6 +51,21 @@ function library(){
  }).catch(e=>{loadingLib=null;throw e});
  return loadingLib;
 }
+let thumbnailLoading=false,thumbnailReady=false;
+async function loadThumbnail(){
+ if(thumbnailLoading||thumbnailReady)return;
+ thumbnailLoading=true;let pdf;
+ try{
+  const lib=await library();lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdf=await lib.getDocument({url:asset,isEvalSupported:false}).promise;
+  const page=await pdf.getPage(1),base=page.getViewport({scale:1}),v=page.getViewport({scale:360/base.width});
+  const canvas=box.querySelector('#aia-fidele-thumb');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
+  canvas.hidden=false;thumbnailReady=true;
+ }catch(e){console.warn('Miniature PDF indisponible',e);}
+ finally{if(pdf)await pdf.destroy().catch(()=>{});thumbnailLoading=false;}
+}
+updateVisibility();
 function positionLink(rect,viewport){
  const [x1,y1,x2,y2]=viewport.convertToViewportRectangle(rect);
  return [100*Math.min(x1,x2)/viewport.width,100*Math.min(y1,y2)/viewport.height,100*Math.abs(x2-x1)/viewport.width,100*Math.abs(y2-y1)/viewport.height];
