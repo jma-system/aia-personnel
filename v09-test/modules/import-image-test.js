@@ -575,7 +575,7 @@ function categoryView(category,letter){
  // Initialiser F avec les sous-thèmes déjà validés. Sur les autres lettres,
  // les noms sont créés par l'utilisateur ou issus des fiches existantes.
  // Les noms d'origine restent les identifiants : renommer n'altère aucune photo.
- const names=letter==='F'?['Famille','Foi']:[];
+ const names=letter==='F'?['Famille','Foi']:category==='FICHES'&&letter==='A'?['Avenir']:[];
  for(const entry of customSubthemes){
   if(entry.category===category&&entry.letter===letter)names.push(entry.source||entry.name);
  }
@@ -685,6 +685,7 @@ function categoryView(category,letter){
   const importButton=wrap.querySelector('.aia-import-button');
   if(importButton)wrap.append(toolbar(importButton,view));
   area.append(view);
+  section.dispatchEvent(new CustomEvent('aia:pdf-gallery',{detail:{category,letter,selected,view}}));
  }
 }
 picker.addEventListener('change',async()=>{

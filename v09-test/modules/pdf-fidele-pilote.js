@@ -7,10 +7,10 @@ const asset='./data/AIA-Tracts-pilote-Avenir-corrige.pdf';
 const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=true;
 const style=document.createElement('style');style.textContent=`
 #aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
-#aia-pdf-fidele{margin:8px 0 12px;padding:10px;border:1px solid #aac2d8;border-radius:10px;background:#fff;color:#17385c}
-#aia-pdf-fidele button{width:48%;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
+#aia-pdf-fidele{margin:0;padding:0;min-width:0;color:#17385c}
+#aia-pdf-fidele button{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:#e8f3ff!important;color:#16385b!important;border:1px solid #a2c5e7;padding:12px}
 #aia-fidele-thumb{width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border-radius:6px}
-#aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
+#aia-pdf-fidele p:empty{display:none} #aia-pdf-fidele p{font-size:13px;margin:6px 0 0;color:#415b72!important}
 #aia-fidele-screen:not([hidden]){display:flex!important;position:fixed!important;inset:0!important;z-index:2147483647!important;flex-direction:column;background:#111!important;color:white!important;overflow:hidden}
 #aia-fidele-toolbar{display:flex;flex:none;align-items:center;gap:8px;padding:10px;background:#152d49;color:white}
 #aia-fidele-toolbar button{min-height:44px;background:white!important;color:#172d44!important}
@@ -22,16 +22,21 @@ const style=document.createElement('style');style.textContent=`
 #aia-fidele-note{max-width:760px;margin:8px auto;color:white!important;font:14px/1.4 system-ui}
 `;
 document.head.append(style);
-box.innerHTML='<button type="button" id="aia-fidele-choose"><canvas id="aia-fidele-thumb" hidden aria-hidden="true"></canvas><strong>L’AVENIR</strong></button><input type="file" accept=".pdf,application/pdf" hidden><p role="status">Fiche pilote, distincte de la fiche illustrée.</p>';
-tabs.after(box);
+box.innerHTML='<button type="button" id="aia-fidele-choose"><canvas id="aia-fidele-thumb" hidden aria-hidden="true"></canvas><strong>L’AVENIR</strong></button><input type="file" accept=".pdf,application/pdf" hidden><p role="status"></p>';
+
 const input=box.querySelector('input'),status=box.querySelector('[role=status]'),choose=box.querySelector('button');
 function updateVisibility(){
  const category=tabs.querySelector('button.selected')?.textContent?.trim();
  const letter=panel.querySelector('.aia-index-letters button.selected')?.textContent?.trim();
  box.hidden=category!=='FICHES'||!!letter&&letter!=='A';
- if(!box.hidden)loadThumbnail();
+ if(box.hidden)box.remove();
 }
 panel.addEventListener('aia:index-render',updateVisibility);
+panel.addEventListener('aia:pdf-gallery',e=>{
+ const {category,letter,selected,view}=e.detail;
+ if(category!=='FICHES'||letter!=='A'||selected!=='Avenir'){box.remove();return;}
+ box.hidden=false;view.prepend(box);loadThumbnail();
+});
 const screen=document.createElement('section');screen.id='aia-fidele-screen';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Fiche PDF L’AVENIR');
 screen.innerHTML='<div id="aia-fidele-toolbar"><button type="button">← Retour</button><strong>Fiche — L’AVENIR</strong></div><div id="aia-fidele-scroll"><p id="aia-fidele-note" role="status"></p><div id="aia-fidele-stage"></div></div>';
 document.body.append(screen);
