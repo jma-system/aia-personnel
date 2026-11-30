@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "description": "Vignettes permanentes AIA. Une valeur null conserve l’image par défaut. Utiliser uniquement des images autorisées à être publiées dans ce dépôt public. Les images personnelles privées ne doivent pas y être déposées.",
+  "images": {
+    "repertoire": null,
+    "reunions": null,
+    "index": null,
+    "fiches": null,
+    "rubriques": null,
+    "videos": null,
+    "jworg": null,
+    "wol": null,
+    "internet": null
+  }
+}

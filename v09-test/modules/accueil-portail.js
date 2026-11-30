@@ -46,7 +46,26 @@ function placeholder(name,universe){document.body.dataset.aiaUniverse=universe;g
   preset.append(note);
  }).catch(()=>{status.textContent='Gabarit enregistré dans GitHub, mais chargement indisponible pour le moment.'});
 }else{const p=document.createElement('p');p.textContent='Espace indépendant à construire, sans modifier les pages existantes.';inner.append(p)}window.scrollTo(0,0);}
+function validSavedImage(value){
+ return typeof value==='string' && ( /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value) && value.length<=1400000 || /^\.\/data\/accueil-vignettes\/[a-z0-9-]+\.(?:webp|jpg|jpeg|png)$/.test(value));
+}
+function loadSavedImages(doc, fetcher){
+ return fetcher('./data/accueil-vignettes.json',{cache:'no-store'}).then(response=>{
+  if(!response.ok)throw Error('Mémoire GitHub indisponible');
+  return response.json();
+ }).then(data=>{
+  if(data.schema!==1||!data.images||typeof data.images!=='object'||Array.isArray(data.images))throw Error('Mémoire GitHub invalide');
+  return data.images;
+ }).catch(()=>{console.warn('AIA : mémoire des vignettes indisponible ; images par défaut conservées.');return {}});
+}
+function restoreSavedImage(doc,thumb,value,stillCurrent){
+ if(!validSavedImage(value)||!stillCurrent())return false;
+ const img=doc.createElement('img');img.alt='';
+ img.onload=()=>{if(stillCurrent())thumb.replaceChildren(img)};
+ img.src=value;return true;
+}
 function buildModern(grid, leaveHub, placeholder, sprite, doc, URLAPI) {
+ const savedImages=loadSavedImages(doc,fetch);
  const groups=[["Étude personnelle",[
  ["Thèmes","M3 5h7l2 3h9v12H3z","indexPanel","repertoire"],
  ["Réunions","M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 14h1m6 0h1m-8 4h1m6 0h1","home","reunions"],
@@ -94,9 +113,10 @@ function buildModern(grid, leaveHub, placeholder, sprite, doc, URLAPI) {
    const label=doc.createElement('span');label.className='aia-modern-label';label.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';label.append(doc.createTextNode(name));tile.append(thumb,label);
    const edit=doc.createElement('button');edit.type='button';edit.className='aia-modern-edit';edit.textContent='⋮';edit.setAttribute('aria-label','Importer une image pour '+name+' (session actuelle)');
    const input=doc.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;let customURL=null,sequence=0;
+   savedImages.then(images=>restoreSavedImage(doc,thumb,images[universe],()=>sequence===0));
    edit.onclick=()=>input.click();
    tile.oncontextmenu=e=>{e.preventDefault();input.click()};
-   input.onchange=()=>{const file=input.files?.[0];input.value='';if(!file||!file.type.startsWith('image/'))return;const token=++sequence,url=URLAPI.createObjectURL(file),img=doc.createElement('img');img.alt='';img.onload=()=>{if(token!==sequence){URLAPI.revokeObjectURL(url);return}if(customURL)URLAPI.revokeObjectURL(customURL);customURL=url;thumb.replaceChildren(img)};img.onerror=()=>{URLAPI.revokeObjectURL(url);if(token===sequence)window.alert('Image illisible. Choisis une autre image.')};img.src=url};
+   input.onchange=()=>{const file=input.files?.[0];input.value='';if(!file||!file.type.startsWith('image/'))return;const token=++sequence,url=URLAPI.createObjectURL(file),img=doc.createElement('img');img.alt='';img.onload=()=>{if(token!==sequence){URLAPI.revokeObjectURL(url);return}if(customURL)URLAPI.revokeObjectURL(customURL);customURL=url;thumb.replaceChildren(img);if(typeof window.message==='function')window.message('Aperçu temporaire. Enregistrement permanent dans GitHub nécessaire.');};img.onerror=()=>{URLAPI.revokeObjectURL(url);if(token===sequence)window.alert('Image illisible. Choisis une autre image.')};img.src=url};
    wrap.append(tile,edit,input);row.append(wrap);
   }
   section.append(h,row);grid.append(section);
