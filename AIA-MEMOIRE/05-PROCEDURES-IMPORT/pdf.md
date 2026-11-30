@@ -1,6 +1,6 @@
 # Procédure MODE B — PDF
 Statut : DOCUMENTÉ, exécution À TESTER.
-1. Lire README et gabarit du classeur depuis GitHub, vérifier les fichiers applicatifs existants.
+1. Lire README et gabarit du classeur depuis GitHub, vérifier les fichiers applicatifs existants. Confirmer le type donné par l'utilisateur ; ne jamais déduire le classement du nom du PDF.
 2. Ouvrir le PDF source exact ; relever nombre de pages, titres, dimensions, orientation et liens réellement présents. Conserver original intact et empreinte de contrôle si possible.
 3. Choisir une page pilote. Préférer affichage de la page originale à reconstruction HTML. Si séparation de pages nécessaire, préserver contenu et proportions ; vérifier les annotations/liens.
 4. Ajouter index et navigation indépendants ; ne pas écrire dans les six fiches ni leur stockage. Ne pas publier de PDF privé ou non autorisé sur le dépôt public.
