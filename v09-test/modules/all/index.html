@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All — module test</title><style>
+*{box-sizing:border-box}body{margin:0;background:#151923;color:#f5f6fa;font:16px Verdana,sans-serif}main{max-width:760px;margin:auto;padding:16px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #53606b;padding-bottom:12px}button,a{font:inherit;color:inherit}button{border:1px solid #53606b;background:#242d3b;border-radius:8px;min-height:44px;padding:10px;cursor:pointer}header button:first-child{font-size:26px;font-weight:bold;background:none;border:0}header a{background:#345d80;border-radius:8px;padding:14px;text-decoration:none}.alphabet{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.alphabet button{padding:8px 0}.list{display:grid;gap:8px;margin-top:16px}.list button{text-align:left}.muted{color:#b6c0cd;font-size:13px}h2{font-size:19px}input{width:100%;padding:12px;margin:12px 0;background:#242d3b;color:white;border:1px solid #53606b;border-radius:8px;font:inherit}
+</style></head><body><main><header><button id="all">All</button><a href="../../index.html" aria-label="Accueil AIA">S</a></header><section id="view"></section></main><script>
+"use strict";
+const view=document.getElementById("view"), letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+let stack=[];
+function el(tag,txt,parent){const n=document.createElement(tag);n.textContent=txt;parent.append(n);return n}
+function btn(txt,parent,fn){const n=el("button",txt,parent);n.type="button";n.addEventListener("click",fn);return n}
+function show(state){view.replaceChildren();if(state.kind!=="all"){btn("‹ Retour",view,()=>{stack.pop();show(stack.at(-1)||{kind:"all"})})}
+if(state.kind==="all"){el("h2","Sommaire alphabétique",view);const grid=el("div","",view);grid.className="alphabet";letters.forEach(l=>btn(l,grid,()=>go({kind:"letter",letter:l})));el("p","Module test : aucun document privé chargé.",view).className="muted"}
+else if(state.kind==="letter"){el("h2",state.letter,view);el("p","Aucun thème chargé dans ce test de navigation.",view)}
+}
+function go(state){stack.push(state);show(state)}
+document.getElementById("all").addEventListener("click",()=>{stack=[];go({kind:"all"})});go({kind:"all"});
+</script></body></html>
