@@ -34,8 +34,8 @@ function updateVisibility(){
 panel.addEventListener('aia:index-render',updateVisibility);
 panel.addEventListener('aia:pdf-gallery',e=>{
  const {category,letter,selected,view}=e.detail;
- if(category!=='FICHES'||letter!=='A'||selected!=='Avenir'){box.remove();return;}
- box.hidden=false;view.prepend(box);loadThumbnail();
+ if(category==='FICHES'&&letter==='A'&&selected==='Avenir'){box.hidden=false;view.prepend(box);loadThumbnail();}else box.remove();
+ showImports(category,letter,selected,view);
 });
 const screen=document.createElement('section');screen.id='aia-fidele-screen';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Fiche PDF L’AVENIR');
 screen.innerHTML='<div id="aia-fidele-toolbar"><button type="button">← Retour</button><strong>Fiche — L’AVENIR</strong></div><div id="aia-fidele-scroll"><p id="aia-fidele-note" role="status"></p><div id="aia-fidele-stage"></div></div>';
@@ -70,21 +70,56 @@ async function loadThumbnail(){
  }catch(e){console.warn('Miniature PDF indisponible',e);}
  finally{if(pdf)await pdf.destroy().catch(()=>{});thumbnailLoading=false;}
 }
+const imports=[];
+function showImports(category,letter,selected,view){
+ const grid=view.querySelector('.aia-gallery-grid')||view;
+ for(const item of imports.filter(x=>x.category===category&&x.letter===letter&&x.selected===selected)){
+  const b=document.createElement('button');b.type='button';b.className='aia-index-tile';b.dataset.aiaImportedPdf='1';
+  const img=document.createElement('img');img.src=item.thumb;img.alt='';img.style.cssText='width:100%;height:auto;object-fit:contain';
+  const title=document.createElement('strong');title.textContent=item.title;b.append(img,title);
+  b.onclick=()=>render(item.bytes,item.title,item.page);grid.append(b);
+ }
+}
+window.AIAImportFidele=async(file,target)=>{
+ let pdf;
+ try{
+  if(file.size>30000000)throw Error('PDF trop volumineux');
+  const bytes=await file.arrayBuffer(),lib=await library();
+  lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdf=await lib.getDocument({data:new Uint8Array(bytes.slice(0)),isEvalSupported:false}).promise;
+  if(pdf.numPages>50)throw Error('Maximum 50 pages pour ce test');
+  const batch=[];
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n),base=page.getViewport({scale:1}),v=page.getViewport({scale:360/base.width});
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+   await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
+   batch.push({category:target.category,letter:target.letter,selected:target.category==='THÈMES'?target.topic:target.subtheme,bytes,page:n,title:file.name.replace(/\.pdf$/i,'')+(pdf.numPages>1?' — '+n:''),thumb:canvas.toDataURL('image/png')});
+  }
+  imports.push(...batch);
+  const view=panel.querySelector('.aia-gallery-list');
+  const category=tabs.querySelector('.selected')?.textContent;
+  const letter=panel.querySelector('.aia-index-letters .selected')?.textContent||'';
+  const selected=category==='THÈMES'?panel.querySelector('.aia-repertoire-header h3')?.textContent:panel.querySelector('.aia-subtheme-tab.selected')?.textContent;
+  if(view){view.querySelectorAll('[data-aia-imported-pdf]').forEach(x=>x.remove());showImports(category,category==='THÈMES'?'':letter,selected,view);}
+  alert(batch.length+' page(s) importée(s) pour cet essai. Non enregistrées après fermeture ou rafraîchissement.');
+ }catch(e){alert('Import PDF impossible : '+e.message);}
+ finally{if(pdf)await pdf.destroy().catch(()=>{});}
+};
 updateVisibility();
 function positionLink(rect,viewport){
  const [x1,y1,x2,y2]=viewport.convertToViewportRectangle(rect);
  return [100*Math.min(x1,x2)/viewport.width,100*Math.min(y1,y2)/viewport.height,100*Math.abs(x2-x1)/viewport.width,100*Math.abs(y2-y1)/viewport.height];
 }
 function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'||u.protocol==='http:'?u.href:null}catch{return null}}
-async function render(bytes){
+async function render(bytes,title='L’AVENIR',pageNumber=1){
+ screen.querySelector('#aia-fidele-toolbar strong').textContent='Fiche — '+title;
  const token=++sequence;choose.disabled=true;overflow=document.body.style.overflow;document.body.style.overflow='hidden';stage.replaceChildren();screen.hidden=false;note.textContent='Chargement de la page originale…';close.focus();
  try{
   const lib=await library();if(token!==sequence)return;
   lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const task=lib.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});const pdf=await task.promise;
   if(token!==sequence){await pdf.destroy();return;}active=pdf;
-  if(pdf.numPages!==1)throw Error('Le pilote doit contenir une seule page.');
-  const page=await pdf.getPage(1),view=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,1800/view.width)});
+  const page=await pdf.getPage(pageNumber),view=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,1800/view.width)});
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
   await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
   const annotations=await page.getAnnotations({intent:'display'});if(token!==sequence)return;

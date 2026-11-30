@@ -16,7 +16,7 @@ const dbName='aia-repertoire-v09-test';
 const storeName='fiches';
 let db=null,ready=false,request=null,focusBefore=null,replaceId=null,activeTheme=null;
 const picker=document.createElement('input');
-picker.type='file';picker.accept='image/png,image/jpeg,image/webp';picker.multiple=true;
+picker.type='file';picker.accept='image/png,image/jpeg,image/webp,application/pdf,.pdf';picker.multiple=true;
 // Android : le sélecteur doit être ouvert par le geste natif sur un label, pas par input.click().
 picker.id='aia-repertoire-native-picker';
 picker.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
@@ -698,6 +698,7 @@ picker.addEventListener('change',async()=>{
  if(!db){alert('Stockage indisponible.');return}
  let invalid=0,errors=0,saved=0;
  for(const file of files){
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){if(target)await window.AIAImportFidele?.(file,target);continue;}
   if(!allowed.has(file.type)||file.size>15*1024*1024){invalid++;continue}
   try{
    if(toReplace){
@@ -759,6 +760,7 @@ function renderTheme(theme){
   replaceId=null;picker.multiple=true;
  };
  area.append(headingRow,toolbar(add,view),view);
+ section.dispatchEvent(new CustomEvent('aia:pdf-gallery',{detail:{category:'THÈMES',letter:'',selected:theme,view}}));
 }
 // Import validated PDF-derived image into the existing Repertoire storage.
 // This bridge does not change or delete any existing record.
