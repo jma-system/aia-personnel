@@ -3,7 +3,7 @@
 'use strict';
 const panel=document.getElementById('indexPanel'),tabs=panel?.querySelector('.aia-index-tabs');
 if(!panel||!tabs||document.getElementById('aia-pdf-fidele'))return;
-const asset='./data/fiche-avenir-pilote.pdf';
+const asset='./data/AIA-Tracts-pilote-Avenir-corrige.pdf';
 const box=document.createElement('section');box.id='aia-pdf-fidele';box.hidden=true;
 const style=document.createElement('style');style.textContent=`
 #aia-pdf-fidele[hidden],#aia-fidele-screen[hidden]{display:none!important}
