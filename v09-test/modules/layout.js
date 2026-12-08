@@ -26,11 +26,58 @@
  home.insertBefore(workflow,subjectLabel);workflow.append(subjectLabel,subject,formatLabel,formatRow,actions,queueInfo);
  const oldLibrary=home.querySelector('[onclick="openLibrary()"]'),video=home.querySelector('[onclick="openDesk()"]'),oldActions=oldLibrary.parentElement;
  oldLibrary.className='small aia-test-library';oldLibrary.textContent='Fiches de test';workflow.append(oldLibrary);
- const search=document.createElement('section');search.className='aia-search-panel';search.setAttribute('aria-label','Recherche multi-IA — non connectée');
+ const search=document.createElement('section');search.className='aia-search-panel';search.setAttribute('aria-label','Recherche multi-IA');
  const top=document.createElement('div');top.className='aia-search-heading';const title=document.createElement('strong');title.textContent='Recherche multi-IA';
- const select=document.createElement('select');select.disabled=true;select.setAttribute('aria-label','IA — connexion à préparer');for(const name of ['ChatGPT','Claude','Gemini','DeepSeek']){const op=document.createElement('option');op.textContent=name;select.append(op)}top.append(title,select);
- const row=document.createElement('div');row.className='aia-search-row';const input=document.createElement('input');input.disabled=true;input.placeholder='Pose ta question…';input.setAttribute('aria-label','Question — connexion IA à préparer');const mic=document.createElement('button');mic.type='button';mic.disabled=true;mic.setAttribute('aria-label','Microphone — compatibilité à vérifier');mic.append(icon('mic'));row.append(input,mic);
- const pending=document.createElement('p');pending.className='muted';pending.textContent='Connexion IA à préparer.';search.append(top,row,pending);
+ const select=document.createElement('select');select.setAttribute('aria-label','Conversation à ouvrir');
+ for(const [id,label] of [['chatgpt','ChatGPT'],['largo','Largo']]){
+  const option=document.createElement('option');option.value=id;option.textContent=label;select.append(option);
+ }
+ top.append(title,select);
+ const row=document.createElement('div');row.className='aia-search-row';const input=document.createElement('input');input.disabled=true;input.placeholder='Pose ta question…';input.setAttribute('aria-label','Saisie dans la conversation ouverte');const mic=document.createElement('button');mic.type='button';mic.disabled=true;mic.setAttribute('aria-label','Microphone disponible dans la conversation ouverte');mic.append(icon('mic'));row.append(input,mic);
+ const info=document.createElement('p');info.className='muted';info.setAttribute('role','status');
+ const actionsIA=document.createElement('div');
+ const openIA=document.createElement('a');openIA.textContent='Ouvrir la conversation';openIA.target='_blank';openIA.rel='noopener noreferrer';
+ const configIA=document.createElement('button');configIA.type='button';configIA.className='small';configIA.textContent='Configurer le lien';
+ actionsIA.append(openIA,document.createTextNode(' '),configIA);
+ search.append(top,row,info,actionsIA);
+ const shortcutKey=id=>'aia-v09-test-bridge-002-'+id;
+ function shortcutUrl(raw,id){
+  if(typeof raw!=='string')return null;
+  const url=raw.trim();
+  if(url.length>512)return null;
+  const matches=id==='chatgpt'
+   ? /^https:\/\/chatgpt\.com\/(?:g\/[A-Za-z0-9_-]+\/)?c\/[A-Za-z0-9_-]+\/?$/.test(url)
+   : id==='largo'&&/^https:\/\/chatgpt\.com\/dots\/[A-Za-z0-9_-]+~[A-Za-z0-9_-]+\/?$/.test(url);
+  return matches?url:null;
+ }
+ function getShortcut(id){
+  try{return shortcutUrl(localStorage.getItem(shortcutKey(id)),id);}catch{return null;}
+ }
+ function showShortcut(){
+  const url=getShortcut(select.value);
+  openIA.hidden=!url;
+  if(url)openIA.href=url;else openIA.removeAttribute('href');
+  info.textContent=url?'Écris ou dicte dans la conversation ouverte.':'Configure le lien privé de cette conversation sur cet appareil.';
+ }
+ select.addEventListener('change',showShortcut);
+ configIA.addEventListener('click',()=>{
+  const id=select.value;
+  const previous=getShortcut(id);
+  const label=id==='chatgpt'?'ChatGPT':'Largo';
+  const raw=window.prompt('Colle le lien privé de ta conversation '+label+'. Laisse vide pour le retirer.',previous||'');
+  if(raw===null)return;
+  if(!raw.trim()){
+   if(!previous||!window.confirm('Retirer ce raccourci de ce navigateur ?'))return;
+   try{localStorage.removeItem(shortcutKey(id));showShortcut();}
+   catch{info.textContent='Le navigateur n’a pas pu retirer le lien.';}
+   return;
+  }
+  const url=shortcutUrl(raw,id);
+  if(!url){info.textContent='Lien non reconnu pour '+label+'. Aucun changement enregistré.';return;}
+  try{localStorage.setItem(shortcutKey(id),url);showShortcut();}
+  catch{info.textContent='Le navigateur n’a pas pu mémoriser le lien.';}
+ });
+ showShortcut();
  const quick=document.createElement('div');quick.className='aia-quick-access';
  const jw=document.createElement('a');jw.href='https://www.jw.org/fr/';jw.target='_blank';jw.rel='noopener noreferrer';decorate(jw,'globe','JW.org');
  decorate(video,'video','Vidéos');document.querySelector('#desk h2').textContent='Vidéos';
